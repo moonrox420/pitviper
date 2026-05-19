@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ['3.12', '3.13']
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[dev]"
+    
+    - name: Lint with ruff
+      run: ruff check src tests
+    
+    - name: Type check with mypy
+      run: mypy src/pitviper
+    
+    - name: Security check with bandit
+      run: bandit -r src/pitviper -ll
+    
+    - name: Check for hardcoded credentials/telemetry
+      run: |
+        # Ensure no telemetry/analytics imports
+        ! grep -r "analytics\|telemetry\|sentry\|datadog\|segment" src/pitviper --include="*.py" | grep -v "telemetry_enabled\|ZERO TELEMETRY"
+    
+    - name: Run unit tests
+      run: pytest tests/test_core_and_data.py tests/test_filesystem.py -v -m "not slow"
+    
+    - name: Run tests with coverage
+      run: pytest tests/ -v --cov=src/pitviper --cov-report=xml --cov-report=term -m "not slow"
+    
+    - name: Check coverage meets threshold
+      run: |
+        coverage report --fail-under=80
+    
+    - name: Test offline/air-gap mode
+      run: |
+        # Run tests with network disabled
+        pytest tests/ -v -m "offline" --tb=short
+    
+    - name: Upload coverage
+      uses: codecov/codecov-action@v3
+      with:
+        files: ./coverage.xml
+
+  security:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pip-audit
+    
+    - name: Dependency vulnerability scan
+      run: pip-audit --desc
+    
+    - name: SBOM generation (placeholder)
+      run: echo "SBOM generation will be implemented in M1"
+
+  test-large-files:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[dev]"
+    
+    - name: Run large-file tests
+      run: pytest tests/ -v -m "slow" --tb=short
