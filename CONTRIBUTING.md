@@ -1,292 +1,125 @@
 # Contributing to PitViper
 
-Thank you for helping build the IDE Python deserves!
+Thank you for your interest in contributing to PitViper! This document provides guidelines and instructions for contributing.
 
 ## Code of Conduct
 
-- Be respectful and constructive
-- Focus on code quality and user impact
-- Assume good intent
+Be respectful, inclusive, and professional in all interactions.
 
-## Before You Contribute
+## How to Contribute
 
-1. **Check open issues** - avoid duplicate work
-2. **Read the architecture docs** - understand MVVM pattern
-3. **Understand the mission** - zero cloud, zero telemetry, no limits
+### Reporting Bugs
 
-## The Inviolable Rules
+1. Check [existing issues](https://github.com/pitviper-ide/pitviper/issues)
+2. Open a new issue with:
+   - Clear title and description
+   - Steps to reproduce
+   - Expected vs. actual behavior
+   - Python version and OS
+   - Error logs/tracebacks
 
-These are non-negotiable:
+### Suggesting Features
 
-1. **ZERO TELEMETRY**: Never add analytics, crash reporting, version pings, or usage tracking
-2. **ZERO CLOUD**: All features must work completely offline
-3. **NO ARTIFICIAL LIMITS**: Don't add file size, file count, or symbol index caps
-4. **PURE PYTHON**: No non-Python runtime dependencies (no Node.js, no Electron, no Rust FFI)
+1. Check [GitHub Discussions](https://github.com/pitviper-ide/pitviper/discussions)
+2. Open a discussion or issue with:
+   - Clear use case
+   - Why it's needed
+   - Proposed solution (if any)
 
-If your PR violates these, it will be rejected immediately.
+### Submitting Code
 
-## Setup Development Environment
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/my-feature`
+3. Make your changes following the code style (ruff format)
+4. Add tests for new functionality
+5. Update documentation
+6. Commit with clear messages: `git commit -m "feat: description"`
+7. Push to your fork
+8. Open a Pull Request
+
+## Development Setup
 
 ```bash
-# Clone the repo
-git clone https://github.com/pitviper/pitviper.git
+# Clone your fork
+git clone https://github.com/YOUR-USERNAME/pitviper.git
 cd pitviper
 
 # Create virtual environment
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate  # or venv\Scripts\activate on Windows
 
-# Install in dev mode with all dependencies
-pip install -e ".[dev]"
+# Install in development mode
+make dev
 
-# Install pre-commit hooks (optional)
-pre-commit install
+# Run tests
+make test
+
+# Format code
+make format
 ```
 
-## Making Changes
+## Code Style
 
-### 1. Create a branch
+- **Python**: Follow PEP 8
+- **Formatter**: ruff format
+- **Linter**: ruff check
+- **Type hints**: Use throughout
+- **Comments**: Explain *why*, not *what*
 
-```bash
-git checkout -b feature/your-feature-name
-```
+## Testing
 
-Use prefixes:
-- `feature/` - new features
-- `fix/` - bug fixes
-- `refactor/` - code refactoring
-- `docs/` - documentation
-- `test/` - tests
+- Write tests for new features
+- Maintain 75%+ code coverage
+- Run: `pytest tests/ -v`
 
-### 2. Follow the architecture
+## Documentation
 
-**Domain layer** (`core/`):
-- Pure business logic
-- Zero Qt dependencies
-- Zero external dependencies (except stdlib)
-- Fully testable without GUI
+- Update docstrings (Google style)
+- Update README.md if user-facing
+- Update BUGFIX_AUDIT.md if fixing bugs
+- Add architectural notes for significant changes
 
-Example:
-```python
-# ✅ GOOD: Pure domain model
-@dataclass
-class Symbol:
-    name: str
-    file_path: Path
-    range: Range
+## Commit Messages
 
-# ❌ BAD: Qt dependency in domain
-@dataclass
-class Symbol:
-    name: str
-    qt_pos: QTextCursor  # NO!
-```
+Follow conventional commits:
+- `feat: Add new feature`
+- `fix: Fix a bug`
+- `docs: Update documentation`
+- `test: Add tests`
+- `refactor: Refactor code`
+- `perf: Performance improvement`
 
-**Data layer** (`data/`):
-- Repositories and service adapters
-- File I/O, LSP communication, Git
-- Local-only (no remote APIs)
-- Handles "no limits" requirements
+## Pull Request Process
 
-Example:
-```python
-# ✅ GOOD: Streaming for large files
-def stream_file_chunks(path: Path) -> Iterator[str]:
-    with open(path, "r") as f:
-        while True:
-            chunk = f.read(65536)  # 64KB chunks
-            if not chunk:
-                break
-            yield chunk
+1. Update branch with latest main: `git rebase origin/main`
+2. Ensure all tests pass: `make test`
+3. Run linter: `make lint`
+4. Fill PR template completely
+5. Link related issues
+6. Request review from maintainers
 
-# ❌ BAD: Loading entire file
-def read_file(path: Path) -> str:
-    return open(path).read()  # Fails on 1GB files!
-```
+## Roadmap & Milestones
 
-**ViewModel layer** (`viewmodels/`):
-- Presentation logic
-- Qt-aware but not Qt-rendering
-- Observable state for UI binding
+See [PROJECT_MANIFEST.txt](PROJECT_MANIFEST.txt) for the full roadmap:
+- **M1** (✅ Complete) — Core IDE
+- **M2** (In Progress) — Debugger, Tests, Git
+- **M3** — Refactoring, Plugins
+- **M4** — Ecosystem, Enterprise
+- **M5** — Excellence, v1.0 Release
 
-**View layer** (`ui/`):
-- Pure PySide6 widgets
-- Observes ViewModels
-- Emits user actions
+## Areas Looking for Help
 
-### 3. Write tests
+- **Tests**: Unit & integration test coverage
+- **Documentation**: Expand API docs, examples
+- **Accessibility**: WCAG 2.1 AA compliance
+- **Performance**: Optimization & profiling
+- **Plugins**: First-party plugin examples
+- **Localization**: i18n & translations
 
-```bash
-# Test your code
-pytest tests/test_your_feature.py -v
+## Questions?
 
-# Check coverage
-pytest tests/test_your_feature.py --cov=src/pitviper
+- 📖 Check [README.md](README.md)
+- 💬 Open a GitHub Discussion
+- 📧 Email: team@pitviper.dev
 
-# Run offline tests
-pytest tests/ -m "offline"
-```
-
-**Coverage target**: 80%+ (enforced in CI)
-
-**Test markers**:
-- `@pytest.mark.unit` - Unit tests (no Qt)
-- `@pytest.mark.integration` - Integration tests
-- `@pytest.mark.ui` - Widget tests (require Qt)
-- `@pytest.mark.offline` - Offline/air-gap tests
-- `@pytest.mark.slow` - Large-file or perf tests
-
-### 4. Security checklist
-
-Before submitting:
-
-```bash
-# Lint
-ruff check src tests
-
-# Type check (strict)
-mypy src/pitviper
-
-# Security audit
-bandit -r src/pitviper
-
-# Manual checks
-grep -r "telemetry\|analytics\|import requests\|import http" src/
-grep -r "cloud\|remote server\|API key" src/
-```
-
-**REJECT if**:
-- Contains any telemetry code
-- Makes network calls without explicit offline fallback
-- Requires account creation or login
-- Has non-Python runtime dependencies
-
-### 5. Documentation
-
-Update docs for new features:
-
-```
-docs/
-├── architecture/        # Design decisions
-├── features/           # Feature documentation
-├── api/               # Plugin API docs (M3+)
-└── government/        # Compliance docs
-```
-
-## Submitting a Pull Request
-
-1. **Push your branch**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-
-2. **Open PR** with:
-   - Clear title (e.g., "Add streaming file reader for files > 1GB")
-   - Description of changes
-   - Link to related issues
-   - Verification that tests pass
-   - Confirmation of no telemetry/cloud code
-
-3. **PR Title Convention**
-   ```
-   [Component] Brief description
-   
-   [editor] Add multi-cursor support
-   [lsp] Fix completion timeout
-   [security] Remove telemetry imports
-   ```
-
-4. **CI must pass**:
-   - ✅ Lint (ruff)
-   - ✅ Type check (mypy)
-   - ✅ Tests (pytest)
-   - ✅ Coverage (80%+)
-   - ✅ Security (bandit)
-   - ✅ No telemetry code
-
-5. **Review process**:
-   - Architecture review (MVVM compliance)
-   - Security review (zero telemetry, offline)
-   - Code quality review
-   - Test coverage review
-
-## Example: Adding a Feature
-
-### Scenario: Add file encoding detection (FR-014)
-
-**Step 1: Domain model** (`core/__init__.py`)
-```python
-# Already exists, no changes needed
-```
-
-**Step 2: Data layer** (`data/filesystem.py`)
-```python
-def detect_encoding(path: Path) -> str:
-    """Detect file encoding."""
-    # Pure logic, no dependencies
-```
-
-**Step 3: Tests** (`tests/test_filesystem.py`)
-```python
-def test_detect_encoding(file_repo):
-    encoding = file_repo.detect_encoding(sample_file)
-    assert encoding in ["utf-8", "latin-1"]
-```
-
-**Step 4: ViewModel** (`viewmodels/editor.py`)
-```python
-def open_file(self, path: Path) -> None:
-    encoding = self.file_repo.detect_encoding(path)
-    self.current_encoding = encoding
-    # Update state
-```
-
-**Step 5: UI** (`ui/editor.py`)
-```python
-def on_file_opened(self):
-    encoding = self.editor_vm.current_encoding
-    self.encoding_label.setText(encoding)
-```
-
-## Performance & No-Limits
-
-Every feature must be evaluated for:
-
-1. **File size**: Will this fail on 1GB files?
-2. **File count**: Will this fail on 100k files?
-3. **Memory**: Does this load everything into RAM?
-4. **Startup time**: Does this slow cold start?
-
-If uncertain, ask in the issue!
-
-## Documentation Standards
-
-All public modules need docstrings:
-
-```python
-"""
-Module description.
-Related functional requirements: FR-001, FR-002
-"""
-
-class MyClass:
-    """Class description."""
-    
-    def my_method(self) -> str:
-        """Method description.
-        
-        Returns:
-            Description of return value.
-        """
-```
-
-## Getting Help
-
-- 💬 **Questions**: GitHub Discussions
-- 🐛 **Bugs**: GitHub Issues
-- 🏗️ **Architecture**: Check ADRs in `docs/adr/`
-- 📖 **Docs**: Read `README.md` and `CONTRIBUTING.md`
-
----
-
-**Thank you for making PitViper better!**
+Thank you for contributing! 🚀

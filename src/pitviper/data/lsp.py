@@ -6,11 +6,10 @@ ZERO cloud - uses local LSP servers only.
 
 import json
 import subprocess
-import asyncio
-from pathlib import Path
-from typing import Optional, Any
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
+from typing import Any
 
 
 class LSPMessageType(Enum):
@@ -45,7 +44,7 @@ class LSPClient:
     def __init__(self, workspace_root: Path) -> None:
         """Initialize LSP client."""
         self.workspace_root = workspace_root
-        self.process: Optional[subprocess.Popen] = None
+        self.process: subprocess.Popen | None = None
         self.message_id = 0
         self.is_initialized = False
 
@@ -109,7 +108,6 @@ class LSPClient:
             self.process.stdin.flush()
 
             # Read response (simplified - real implementation needs proper framing)
-            response_lines = []
             content_length = 0
 
             while True:
@@ -144,7 +142,7 @@ class LSPClient:
         except Exception:
             return []
 
-    def get_hover(self, file_path: Path, line: int, char: int) -> Optional[str]:
+    def get_hover(self, file_path: Path, line: int, char: int) -> str | None:
         """Get hover documentation (FR-029)."""
         if not self.is_initialized:
             return None
@@ -165,7 +163,7 @@ class LSPClient:
 
     def goto_definition(
         self, file_path: Path, line: int, char: int
-    ) -> Optional[tuple[Path, int]]:
+    ) -> tuple[Path, int] | None:
         """Go to definition (FR-027)."""
         if not self.is_initialized:
             return None

@@ -1,5 +1,1 @@
-"""
-Application layer: entry point, lifecycle, and DI container.
-"""
-
-__all__ = ["PITViperApp"]
+"""pitviper.app — Application lifecycle and DI."""

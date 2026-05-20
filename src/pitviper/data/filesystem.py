@@ -1,9 +1,7 @@
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Iterator
 import hashlib
-import os
-import sys
 
 
 """
@@ -18,21 +16,12 @@ LARGE_FILE_THRESHOLD = 10 * 1024 * 1024  # 10 MB - threshold for streaming mode
 
 
 
-
-
 class FileRepository:
     """
     Repository for file operations with support for unlimited file sizes.
     """
 
-
-
-    def __init__(self) -> None:
-        """Initialize file repository."""
-        pass
-
     @staticmethod
-
 
     def read_file(path: Path, encoding: str = "utf-8") -> str:
         """
@@ -40,15 +29,14 @@ class FileRepository:
         For files > LARGE_FILE_THRESHOLD, consider using stream_file_chunks instead.
         """
         try:
-            with open(path, "r", encoding=encoding) as f:
+            with open(path, encoding=encoding) as f:
                 return f.read()
         except UnicodeDecodeError:
             # Try with fallback encoding
-            with open(path, "r", encoding="utf-8", errors="replace") as f:
+            with open(path, encoding="utf-8", errors="replace") as f:
                 return f.read()
 
     @staticmethod
-
 
     def read_binary(path: Path) -> bytes:
         """Read file as binary."""
@@ -56,7 +44,6 @@ class FileRepository:
             return f.read()
 
     @staticmethod
-
 
     def write_file(path: Path, content: str, encoding: str = "utf-8") -> None:
         """Write file content."""
@@ -66,7 +53,6 @@ class FileRepository:
 
     @staticmethod
 
-
     def write_binary(path: Path, content: bytes) -> None:
         """Write binary content."""
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,7 +61,6 @@ class FileRepository:
 
     @staticmethod
 
-
     def stream_file_chunks(path: Path, chunk_size: int = 65536) -> Iterator[str]:
         """
         Stream file in chunks for large files.
@@ -83,7 +68,7 @@ class FileRepository:
         FR-021: No file size limits enforced.
         """
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 while True:
                     chunk = f.read(chunk_size)
                     if not chunk:
@@ -100,13 +85,11 @@ class FileRepository:
 
     @staticmethod
 
-
     def get_file_size(path: Path) -> int:
         """Get file size in bytes."""
         return path.stat().st_size
 
     @staticmethod
-
 
     def get_file_hash(path: Path) -> str:
         """
@@ -124,13 +107,11 @@ class FileRepository:
 
     @staticmethod
 
-
     def file_exists(path: Path) -> bool:
         """Check if file exists."""
         return path.exists() and path.is_file()
 
     @staticmethod
-
 
     def list_files(directory: Path, pattern: str = "*.py") -> list[Path]:
         """
@@ -141,7 +122,6 @@ class FileRepository:
         return list(directory.glob(f"**/{pattern}"))
 
     @staticmethod
-
 
     def get_file_info(path: Path) -> dict[str, any]:
         """Get file metadata."""
@@ -157,25 +137,23 @@ class FileRepository:
 
     @staticmethod
 
-
     def detect_encoding(path: Path) -> str:
         """Detect file encoding."""
         # Try UTF-8 first
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 f.read(1024)
             return "utf-8"
         except UnicodeDecodeError:
             # Try Latin-1 as fallback
             try:
-                with open(path, "r", encoding="latin-1") as f:
+                with open(path, encoding="latin-1") as f:
                     f.read(1024)
                 return "latin-1"
             except Exception:
                 return "utf-8"  # Default fallback
 
     @staticmethod
-
 
     def get_line_count(path: Path) -> int:
         """

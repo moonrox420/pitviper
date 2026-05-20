@@ -1,12 +1,9 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QTreeWidget, QTreeWidgetItem
+from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from pitviper.ui.parser import PythonParser, CodeSymbol
-
-
-
+from pitviper.ui.parser import PythonParser
 
 
 
@@ -19,17 +16,10 @@ Shows classes, functions, and methods in current file.
 
 
 
-
-
-
-
-
 class SymbolOutlineWidget(QWidget):
     """Display code symbols and structure."""
 
     symbol_clicked = Signal(int)  # Emit line number
-
-
 
 
     def __init__(self, parent=None):
@@ -43,8 +33,6 @@ class SymbolOutlineWidget(QWidget):
         self.tree.setHeaderLabels(["Symbols"])
         self.tree.itemClicked.connect(self.on_item_clicked)
         layout.addWidget(self.tree)
-
-
 
 
     def update_symbols(self, file_path: Path) -> None:
@@ -68,8 +56,6 @@ class SymbolOutlineWidget(QWidget):
                     child_item = QTreeWidgetItem([f"  def {child.name}"])
                     child_item.setData(0, Qt.UserRole, child.line)
                     item.addChild(child_item)
-
-
 
 
     def on_item_clicked(self, item: QTreeWidgetItem, column: int) -> None:

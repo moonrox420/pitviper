@@ -1,12 +1,9 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Set, Optional
 import ast
 import threading
-import time
 
 from queue import Queue
-
 
 
 """
@@ -15,10 +12,7 @@ Incremental, background indexing with no artificial caps.
 """
 
 
-
 @dataclass
-
-
 
 
 class IndexedSymbol:
@@ -30,9 +24,7 @@ class IndexedSymbol:
     line: int
     col: int
     scope: str = "module"  # "module", "class", "function"
-    parent: Optional[str] = None
-
-
+    parent: str | None = None
 
 
 
@@ -44,17 +36,15 @@ class SymbolIndexer:
     """
 
 
-
     def __init__(self, project_root: Path) -> None:
         """Initialize symbol indexer."""
         self.project_root = project_root
-        self.symbols: Dict[str, List[IndexedSymbol]] = {}
-        self.file_symbols: Dict[Path, List[IndexedSymbol]] = {}
-        self.indexed_files: Set[Path] = set()
+        self.symbols: dict[str, list[IndexedSymbol]] = {}
+        self.file_symbols: dict[Path, list[IndexedSymbol]] = {}
+        self.indexed_files: set[Path] = set()
         self.queue: Queue[Path] = Queue()
         self.is_running = False
         self.worker_thread = None
-
 
 
     def start(self) -> None:
@@ -67,11 +57,9 @@ class SymbolIndexer:
         self.worker_thread.start()
 
 
-
     def stop(self) -> None:
         """Stop background indexing."""
         self.is_running = False
-
 
 
     def _index_worker(self) -> None:
@@ -85,9 +73,8 @@ class SymbolIndexer:
                 pass
 
 
-
     def index_project(self) -> int:
-        """Index all Python files in project (FR-090)."""
+        """Queue all Python files in project for background indexing."""
         count = 0
         for py_file in self.project_root.rglob("*.py"):
             if ".venv" not in py_file.parts and "__pycache__" not in py_file.parts:
@@ -97,6 +84,19 @@ class SymbolIndexer:
         return count
 
 
+    def build_index(self) -> int:
+        """Synchronously index all Python files."""
+        self.symbols.clear()
+        self.file_symbols.clear()
+        self.indexed_files.clear()
+
+        count = 0
+        for py_file in self.project_root.rglob("*.py"):
+            if ".venv" not in py_file.parts and "__pycache__" not in py_file.parts:
+                self._index_file(py_file)
+                count += 1
+        return count
+
 
     def _index_file(self, file_path: Path) -> None:
         """Index a single file."""
@@ -104,7 +104,7 @@ class SymbolIndexer:
             return
 
         try:
-            with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(file_path, encoding="utf-8", errors="replace") as f:
                 source = f.read()
 
             tree = ast.parse(source)
@@ -161,21 +161,34 @@ class SymbolIndexer:
             pass
 
 
-
-    def find_symbol(self, name: str) -> List[IndexedSymbol]:
+    def find_symbol(self, name: str) -> list[IndexedSymbol]:
         """Find symbol by name (no limit - FR-090)."""
         return self.symbols.get(name, [])
 
 
+    def search_symbols(self, query: str) -> list[str]:
+        """Search symbols by name substring."""
+        if not self.symbols:
+            self.build_index()
 
-    def find_references(self, symbol_name: str) -> List[IndexedSymbol]:
+        query_lower = query.lower().strip()
+        results: list[str] = []
+
+        for symbol_name, symbols in self.symbols.items():
+            if query_lower in symbol_name.lower():
+                for symbol in symbols:
+                    results.append(f"{symbol.file}:{symbol.line} - {symbol.name}")
+
+        return results
+
+
+    def find_references(self, symbol_name: str) -> list[IndexedSymbol]:
         """Find all references to symbol (FR-028, no limit)."""
         # Simplified - real implementation would do AST analysis
         return self.find_symbol(symbol_name)
 
 
-
-    def get_symbol_hierarchy(self, file_path: Path) -> Dict[str, List[str]]:
+    def get_symbol_hierarchy(self, file_path: Path) -> dict[str, list[str]]:
         """Get symbol hierarchy for file."""
         hierarchy = {"classes": {}, "functions": []}
 
@@ -184,20 +197,22 @@ class SymbolIndexer:
                 hierarchy["classes"][symbol.name] = []
             elif symbol.kind == "function" and symbol.scope == "module":
                 hierarchy["functions"].append(symbol.name)
-            elif symbol.kind == "function" and symbol.scope == "class":
-                if symbol.parent in hierarchy["classes"]:
-                    hierarchy["classes"][symbol.parent].append(symbol.name)
+            elif (
+                symbol.kind == "function"
+                and symbol.scope == "class"
+                and symbol.parent in hierarchy["classes"]
+            ):
+                hierarchy["classes"][symbol.parent].append(symbol.name)
 
         return hierarchy
 
 
-
-    def get_stats(self) -> Dict[str, int]:
+    def get_stats(self) -> dict[str, int]:
         """Get indexing statistics."""
         return {
             "indexed_files": len(self.indexed_files),
             "total_symbols": len(self.symbols),
             "unique_names": len(
-                set(s.name for syms in self.symbols.values() for s in syms)
+                {symbol.name for syms in self.symbols.values() for symbol in syms}
             ),
         }

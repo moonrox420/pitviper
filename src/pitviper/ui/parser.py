@@ -1,8 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 import ast
-
 
 
 """
@@ -11,12 +9,7 @@ Extracts classes, functions, and their structure.
 """
 
 
-
 @dataclass
-
-
-
-
 
 
 class CodeSymbol:
@@ -26,12 +19,8 @@ class CodeSymbol:
     type: str  # "class", "function", "method"
     line: int
     col: int
-    docstring: Optional[str] = None
+    docstring: str | None = None
     children: list["CodeSymbol"] | None = None
-
-
-
-
 
 
 
@@ -41,12 +30,10 @@ class PythonParser:
 
     @staticmethod
 
-
-
     def parse_file(file_path: Path) -> list[CodeSymbol]:
         """Parse Python file and extract symbols."""
         try:
-            with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(file_path, encoding="utf-8", errors="replace") as f:
                 source = f.read()
 
             tree = ast.parse(source)
@@ -90,8 +77,6 @@ class PythonParser:
             return []
 
     @staticmethod
-
-
 
     def get_completion_context(source: str, line: int, col: int) -> dict:
         """Get context for code completion at position."""

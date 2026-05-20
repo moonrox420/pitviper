@@ -6,12 +6,14 @@ import pytest
 from pitviper.data.filesystem import FileRepository
 from pitviper.data.settings import SettingsRepository
 
+
+
+
 """
 Test configuration and fixtures for pytest.
 Testing pyramid: unit > integration > UI > E2E.
 Target: 90% coverage by v1.0.
 """
-
 
 
 @pytest.fixture
@@ -44,16 +46,20 @@ def sample_python_file(temp_project_dir: Path) -> Path:
     file_path = temp_project_dir / "sample.py"
     file_path.write_text("""
 
+
 def hello_world():
     '''A simple greeting function.'''
     return "Hello, PitViper!"
 
 
 
+
+
 class SampleClass:
     def __init__(self, name: str):
         self.name = name
-    
+
+
 
     def greet(self) -> str:
         return f"Hello, {self.name}!"

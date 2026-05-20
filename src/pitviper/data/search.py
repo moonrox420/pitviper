@@ -5,9 +5,9 @@ Regex support, streaming results.
 """
 
 import re
-from pathlib import Path
-from typing import Iterator, Tuple, List
+from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass
@@ -58,7 +58,7 @@ class ProjectSearch:
                 continue
 
             try:
-                with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+                with open(file_path, encoding="utf-8", errors="replace") as f:
                     for line_num, line in enumerate(f, 1):
                         for match in regex.finditer(line):
                             yield SearchResult(
@@ -100,7 +100,7 @@ class ProjectSearch:
                 continue
 
             try:
-                with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+                with open(file_path, encoding="utf-8", errors="replace") as f:
                     content = f.read()
 
                 new_content = regex.sub(replacement, content)
@@ -115,7 +115,7 @@ class ProjectSearch:
 
         return replaced_count
 
-    def search_symbols(self, query: str, indexer: any) -> List[str]:
+    def search_symbols(self, query: str, indexer: any) -> list[str]:
         """Search for symbols using index."""
         results = []
         query_lower = query.lower()

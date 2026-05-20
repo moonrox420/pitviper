@@ -4,8 +4,8 @@ Local Git operations only - no cloud sync.
 """
 
 from pathlib import Path
-from typing import Optional, List, Tuple
-from git import Actor, Repo, GitCommandError
+
+from git import Actor, Repo
 
 
 class GitRepository:
@@ -15,7 +15,7 @@ class GitRepository:
         """Initialize Git repository."""
         self.repo_path = Path(repo_path)
 
-    def _open_repo(self) -> Optional[Repo]:
+    def _open_repo(self) -> Repo | None:
         try:
             return Repo(str(self.repo_path))
         except Exception:
@@ -130,7 +130,7 @@ class GitRepository:
         finally:
             repo.close()
 
-    def get_branches(self) -> List[str]:
+    def get_branches(self) -> list[str]:
         """Get all branches (FR-110)."""
         repo = self._open_repo()
         if not repo:
@@ -171,7 +171,7 @@ class GitRepository:
         finally:
             repo.close()
 
-    def get_log(self, max_count: int = 10) -> List[dict]:
+    def get_log(self, max_count: int = 10) -> list[dict]:
         """Get commit log (FR-115)."""
         repo = self._open_repo()
         if not repo:
@@ -194,7 +194,7 @@ class GitRepository:
         finally:
             repo.close()
 
-    def get_blame(self, file_path: Path) -> List[Tuple[str, str]]:
+    def get_blame(self, file_path: Path) -> list[tuple[str, str]]:
         """Get blame info for file (FR-116)."""
         repo = self._open_repo()
         if not repo:

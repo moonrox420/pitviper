@@ -5,15 +5,15 @@ No file count or size limits.
 """
 
 from pathlib import Path
+
+from PySide6.QtCore import QFileSystemWatcher, Qt, Signal
 from PySide6.QtWidgets import (
+    QLineEdit,
     QTreeWidget,
     QTreeWidgetItem,
-    QWidget,
     QVBoxLayout,
-    QLineEdit,
+    QWidget,
 )
-from PySide6.QtCore import Qt, Signal, QFileSystemWatcher
-from PySide6.QtGui import QIcon
 
 
 class FileTreeWidget(QWidget):
@@ -113,7 +113,9 @@ class FileTreeWidget(QWidget):
 
     def on_file_changed(self, path: str) -> None:
         """Handle file change (FR-084: monitoring)."""
-        pass  # Could refresh file in editor
+        changed_path = Path(path)
+        if changed_path.is_file():
+            self.file_selected.emit(changed_path)
 
     def on_directory_changed(self, path: str) -> None:
         """Handle directory change."""

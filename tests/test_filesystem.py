@@ -3,11 +3,12 @@ Unit tests for file repository.
 Focus on streaming and unlimited file size support (FR-021, FR-012, FR-018).
 """
 
-import pytest
 from pathlib import Path
 from typing import Any, cast
 
-from pitviper.data.filesystem import FileRepository, LARGE_FILE_THRESHOLD
+import pytest
+
+from pitviper.data.filesystem import LARGE_FILE_THRESHOLD, FileRepository
 
 
 class TestFileRepository:
@@ -190,7 +191,7 @@ class TestFilesystemNoLimits:
 
         # Should be able to stream
         chunk_count = 0
-        for chunk in file_repo.stream_file_chunks(large_file, chunk_size=1024 * 1024):
+        for _chunk in file_repo.stream_file_chunks(large_file, chunk_size=1024 * 1024):
             chunk_count += 1
             if chunk_count > 5:  # Don't actually iterate all
                 break

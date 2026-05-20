@@ -4,10 +4,9 @@ All settings stored in TOML format locally.
 ZERO TELEMETRY GUARANTEE: No settings sent to remote servers.
 """
 
-import json
-from pathlib import Path
-from typing import Any, Optional
 import sys
+from pathlib import Path
+from typing import Any
 
 try:
     import tomllib
@@ -29,7 +28,7 @@ class SettingsRepository:
     No sync, no cloud, no telemetry.
     """
 
-    def __init__(self, config_dir: Optional[Path] = None) -> None:
+    def __init__(self, config_dir: Path | None = None) -> None:
         """Initialize settings repository."""
         if config_dir is None:
             # Platform-specific config directory

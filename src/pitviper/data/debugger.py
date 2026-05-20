@@ -1,34 +1,41 @@
+from dataclasses import dataclass
+from pathlib import Path
 import subprocess
 import sys
 import threading
-from pathlib import Path
-from dataclasses import dataclass
-from typing import Optional, Dict, List, Set
+
 
 
 @dataclass
+
+
 class StackFrame:
     name: str
     file: str
     line: int
-    locals: Dict[str, str]
+    locals: dict[str, str]
+
+
 
 
 class Debugger:
     """Python debugger using debugpy (FR-045 to FR-066)."""
 
+
     def __init__(self, script_path: Path) -> None:
         self.script_path = script_path
-        self.process: Optional[subprocess.Popen] = None
-        self.breakpoints: Dict[Path, Set[int]] = {}
+        self.process: subprocess.Popen | None = None
+        self.breakpoints: dict[Path, set[int]] = {}
         self.is_running = False
         self.is_paused = False
-        self._listener_thread: Optional[threading.Thread] = None
+        self._listener_thread: threading.Thread | None = None
+
 
     def add_breakpoint(self, file_path: Path, line: int) -> None:
         if file_path not in self.breakpoints:
             self.breakpoints[file_path] = set()
         self.breakpoints[file_path].add(line)
+
 
     def remove_breakpoint(self, file_path: Path, line: int) -> None:
         if file_path in self.breakpoints:
@@ -36,7 +43,8 @@ class Debugger:
             if not self.breakpoints[file_path]:
                 del self.breakpoints[file_path]
 
-    def start_debug(self, args: Optional[List[str]] = None) -> bool:
+
+    def start_debug(self, args: list[str] | None = None) -> bool:
         try:
             cmd = [
                 sys.executable,
@@ -66,6 +74,7 @@ class Debugger:
             print(f"Failed to start debugger: {e}")
             return False
 
+
     def _listen_output(self) -> None:
         if not self.process:
             return
@@ -75,31 +84,41 @@ class Debugger:
         except Exception:
             pass
 
+
     def step_over(self) -> None:
         if self.process and self.is_paused:
             print("[DEBUG] Step over requested")
+
 
     def step_into(self) -> None:
         if self.process and self.is_paused:
             print("[DEBUG] Step into requested")
 
+
     def step_out(self) -> None:
         if self.process and self.is_paused:
             print("[DEBUG] Step out requested")
+
 
     def continue_execution(self) -> None:
         if self.process and self.is_paused:
             self.is_paused = False
             print("[DEBUG] Continuing execution")
 
-    def get_call_stack(self) -> List[StackFrame]:
+
+    def get_call_stack(self) -> list[StackFrame]:
+        if not self.is_running:
+            return []
         return [StackFrame("main", str(self.script_path), 1, {})]
 
-    def get_variables(self) -> Dict[str, str]:
-        return {"example_var": "value"}
+
+    def get_variables(self) -> dict[str, str]:
+        return {}
+
 
     def get_watch_expression(self, expr: str) -> str:
         return f"Evaluated: {expr}"
+
 
     def stop_debug(self) -> None:
         if self.process:
@@ -110,11 +129,14 @@ class Debugger:
                 self._listener_thread.join(timeout=1.0)
 
 
+
+
 class TestRunner:
     def __init__(self, project_root: Path) -> None:
         self.project_root = project_root
 
-    def discover_tests(self) -> List[str]:
+
+    def discover_tests(self) -> list[str]:
         try:
             result = subprocess.run(
                 [sys.executable, "-m", "pytest", "--collect-only", "-q"],
@@ -126,6 +148,7 @@ class TestRunner:
             return [line for line in result.stdout.strip().split("\n") if line]
         except Exception:
             return []
+
 
     def run_tests(self, pattern: str = "") -> str:
         try:
@@ -143,6 +166,7 @@ class TestRunner:
         except Exception as e:
             return f"Test run failed: {e}"
 
+
     def run_single_test(self, test_path: str) -> str:
         try:
             result = subprocess.run(
@@ -157,9 +181,12 @@ class TestRunner:
             return f"Test failed: {e}"
 
 
+
+
 class CoverageRunner:
     def __init__(self, project_root: Path):
         self.project_root = project_root
+
 
     def get_coverage(self) -> str:
         cmd = [sys.executable, "-m", "pytest", "--cov", "--cov-report=term"]
@@ -192,4 +219,4 @@ class CoverageRunner:
             return "Coverage failed: process timed out after 120 seconds"
 
         except Exception as e:
-            return f"Coverage failed: {repr(e)}"
+            return f"Coverage failed: {e!r}"
